@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Звёздочка Искра ✨ · Мультик для Даши</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,600&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #060914;
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+            touch-action: none;
+            overscroll-behavior: none;
+        }
+
+        #stage {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .vignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 46%, transparent 52%, rgba(3, 5, 14, 0.72) 100%);
+            z-index: 2;
+        }
+
+        .progress-track {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.08);
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #7dd3fc 0%, #fde68a 50%, #fda4af 100%);
+            box-shadow: 0 0 14px rgba(253, 230, 138, 0.9);
+            transition: width 0.2s linear;
+        }
+
+        .top-controls {
+            position: fixed;
+            top: max(14px, env(safe-area-inset-top, 14px));
+            right: max(14px, env(safe-area-inset-right, 14px));
+            left: max(14px, env(safe-area-inset-left, 14px));
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .glass-btn {
+            pointer-events: auto;
+            background: rgba(255, 255, 255, 0.09);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 244, 224, 0.22);
+            color: #fff8eb;
+            border-radius: 999px;
+            padding: 9px 15px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        .glass-btn:hover {
+            background: rgba(255, 244, 224, 0.18);
+            border-color: rgba(255, 232, 190, 0.45);
+            transform: translateY(-1px);
+        }
+
+        .glass-btn:active {
+            transform: scale(0.94);
+        }
+
+        .subtitle-container {
+            position: fixed;
+            bottom: max(26px, calc(env(safe-area-inset-bottom, 18px) + 16px));
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(92vw, 680px);
+            text-align: center;
+            z-index: 12;
+            pointer-events: none;
+            padding: 0 10px;
+        }
+
+        .subtitle-box {
+            display: inline-block;
+            background: rgba(8, 12, 26, 0.48);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 240, 212, 0.15);
+            border-radius: 26px;
+            padding: 14px 24px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            transform: translateY(16px) scale(0.98);
+            transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .subtitle-box.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .subtitle-text {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: clamp(19px, 4.4vw, 27px);
+            line-height: 1.38;
+            color: #fff9ee;
+            letter-spacing: 0.01em;
+            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+        }
+
+        .subtitle-hint {
+            margin-top: 9px;
+            font-size: clamp(12px, 2.9vw, 13.5px);
+            font-weight: 600;
+            color: #ffd98e;
+            letter-spacing: 0.03em;
+            animation: pulseGlow 2s infinite ease-in-out;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.6; transform: scale(0.99); }
+            50% { opacity: 1; transform: scale(1.03); text-shadow: 0 0 12px rgba(255, 217, 142, 0.6); }
+        }
+
+        #intro-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            background: radial-gradient(circle at 50% 42%, rgba(24, 34, 68, 0.72) 0%, rgba(5, 8, 18, 0.94) 100%);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: opacity 1.2s ease, visibility 1.2s ease;
+        }
+
+        #intro-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .intro-badge {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: #ffd98e;
+            margin-bottom: 14px;
+            opacity: 0.92;
+        }
+
+        .intro-title {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: clamp(36px, 8vw, 62px);
+            font-weight: 600;
+            color: #fffbf2;
+            line-height: 1.12;
+            margin-bottom: 16px;
+            text-shadow: 0 0 36px rgba(255, 215, 140, 0.4);
+        }
+
+        .intro-desc {
+            font-size: clamp(15px, 3.7vw, 17px);
+            color: rgba(235, 242, 255, 0.84);
+            max-width: 450px;
+            line-height: 1.62;
+            margin-bottom: 36px;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #ffe5ad 0%, #ffb794 100%);
+            color: #1c1424;
+            border: none;
+            border-radius: 999px;
+            padding: 16px 38px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 0 38px rgba(255, 214, 145, 0.52), 0 10px 28px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 0 50px rgba(255, 214, 145, 0.78), 0 14px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        .start-btn:active {
+            transform: scale(0.95);
+        }
+
+        #finale-card {
+            position: fixed;
+            inset: 0;
+            z-index: 15;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 20px 18px max(24px, calc(env(safe-area-inset-bottom, 18px) + 14px));
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(24px) scale(0.97);
+            transition: opacity 1.4s ease, transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #finale-card.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .card-inner {
+            pointer-events: auto;
+            width: min(92vw, 490px);
+            background: rgba(14, 19, 40, 0.56);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 232, 185, 0.34);
+            border-radius: 30px;
+            padding: clamp(20px, 4.5vw, 30px);
+            text-align: center;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .card-inner.minimized {
+            opacity: 0.22;
+            transform: translateY(12px) scale(0.96);
+        }
+
+        .card-inner.minimized:hover {
+            opacity: 0.95;
+            transform: translateY(0) scale(1);
+        }
+
+        .card-heart {
+            font-size: 26px;
+            margin-bottom: 6px;
+            display: inline-block;
+            animation: heartbeat 2.2s infinite ease-in-out;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            15% { transform: scale(1.2); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.14); }
+            60% { transform: scale(1); }
+        }
+
+        .card-title {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: clamp(27px, 6vw, 36px);
+            font-weight: 600;
+            color: #ffe7ba;
+            margin-bottom: 10px;
+        }
+
+        .card-message {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: clamp(17.5px, 4.2vw, 21px);
+            line-height: 1.48;
+            color: #fff9ef;
+            margin-bottom: 18px;
+        }
+
+        .card-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .action-btn {
+            background: rgba(255, 231, 186, 0.16);
+            border: 1px solid rgba(255, 231, 186, 0.42);
+            color: #ffe7ba;
+            border-radius: 999px;
+            padding: 10px 20px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .action-btn.primary {
+            background: linear-gradient(135deg, #ffe5ad 0%, #ffb794 100%);
+            color: #1c1424;
+            border: none;
+            box-shadow: 0 4px 18px rgba(255, 214, 145, 0.35);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.08);
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <div class="top-controls">
+        <button class="glass-btn" id="skip-btn" aria-label="Дальше" style="display: none;">
+            <span>Дальше</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+        <div style="flex: 1;"></div>
+        <button class="glass-btn" id="audio-btn" aria-label="Звук">
+            <span id="audio-icon">🔊</span>
+            <span id="audio-label">Звук</span>
+        </button>
+    </div>
+
+    <div id="intro-screen">
+        <div class="intro-badge">Интерактивная сказка</div>
+        <h1 class="intro-title">Звёздочка Искра ✨</h1>
+        <p class="intro-desc">
+            Маленькая звёздочка упала с неба и хочет вернуться домой. Помоги ей найти путь обратно к звёздам — и узнай, что настоящий свет всегда живёт внутри.<br>
+            <span style="font-size: 0.9em; opacity: 0.78;">Включи звук — музыка создаётся в реальном времени специально для тебя.</span>
+        </p>
+        <button class="start-btn" id="start-btn">Нажми, чтобы начать ✨</button>
+    </div>
+
+    <div id="stage">
+        <canvas id="scene"></canvas>
+    </div>
+    <div class="vignette"></div>
+
+    <div class="subtitle-container" id="subtitle-container">
+        <div class="subtitle-box" id="subtitle-box">
+            <div class="subtitle-text" id="subtitle-text"></div>
+            <div class="subtitle-hint" id="subtitle-hint" style="display: none;">✨ Касайся экрана, чтобы зажечь искорки и помочь звёздочке ✨</div>
+        </div>
+    </div>
+
+    <div id="finale-card">
+        <div class="card-inner" id="card-inner">
+            <div class="card-heart">💫</div>
+            <h2 class="card-title">Для тебя, Даша</h2>
+            <p class="card-message">
+                Даже когда кажется, что ты потерялся — помни: твой свет всегда найдёт путь домой. Ты — самая яркая звёздочка ✨
+            </p>
+            <div class="card-actions">
+                <button class="action-btn primary" id="wish-mode-btn">Запустить звёздный дождь ✨</button>
+                <button class="action-btn" id="replay-btn">Ещё раз ↻</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. ПРОЦЕДУРНЫЙ САУНДТРЕК
+         * ============================================================================
+         */
+        class CinematicAudio {
+            constructor() {
+                this.ctx = null;
+                this.isMuted = false;
+                this.isPlaying = false;
+                this.masterGain = null;
+                this.windGain = null;
+                this.noteTimer = null;
+                this.step = 0;
+                this.harmonicMood = 'major';
+
+                // Светлая, мечтательная мелодия (C major / лидийский лад)
+                this.dreamyMelody = [
+                    523.25, 587.33, 659.25, 783.99,
+                    880.00, 783.99, 659.25, 587.33,
+                    523.25, 659.25, 783.99, 880.00,
+                    1046.50, 880.00, 783.99, 659.25
+                ];
+                this.dreamyBass = [130.81, 146.83, 174.61, 196.00];
+
+                // Грустная, потерянная тема (A minor)
+                this.lostMelody = [
+                    440.00, 523.25, 587.33, 523.25,
+                    440.00, 392.00, 349.23, 392.00,
+                    440.00, 523.25, 659.25, 587.33,
+                    523.25, 440.00, 392.00, 349.23
+                ];
+                this.lostBass = [110.00, 98.00, 87.31, 82.41];
+
+                // Триумфальная, звёздная тема (C major)
+                this.starryMelody = [
+                    523.25, 659.25, 783.99, 1046.50,
+                    1318.51, 1046.50, 783.99, 1046.50,
+                    880.00, 1046.50, 1318.51, 1567.98,
+                    1318.51, 1046.50, 880.00, 783.99
+                ];
+            }
+
+            init() {
+                if (this.ctx) return;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioCtx();
+
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.setValueAtTime(0.36, this.ctx.currentTime);
+                this.masterGain.connect(this.ctx.destination);
+
+                this.setupWindSynth();
+            }
+
+            unlock() {
+                this.init();
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                const buffer = this.ctx.createBuffer(1, 1, 22050);
+                const source = this.ctx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(this.ctx.destination);
+                source.start(0);
+            }
+
+            setupWindSynth() {
+                const bufferSize = this.ctx.sampleRate * 2;
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                let b0 = 0, b1 = 0, b2 = 0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.997 * b0 + white * 0.029;
+                    b1 = 0.985 * b1 + white * 0.032;
+                    b2 = 0.950 * b2 + white * 0.048;
+                    output[i] = (b0 + b1 + b2) * 0.26;
+                }
+
+                const whiteNoise = this.ctx.createBufferSource();
+                whiteNoise.buffer = noiseBuffer;
+                whiteNoise.loop = true;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 480;
+
+                this.windGain = this.ctx.createGain();
+                this.windGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+
+                whiteNoise.connect(filter);
+                filter.connect(this.windGain);
+                this.windGain.connect(this.masterGain);
+                whiteNoise.start(0);
+            }
+
+            setEnvironment(windLevel, mood) {
+                this.harmonicMood = mood;
+                if (!this.ctx || !this.windGain) return;
+                const now = this.ctx.currentTime;
+                this.windGain.gain.cancelScheduledValues(now);
+                this.windGain.gain.setTargetAtTime(Math.max(0.0001, windLevel * 0.22), now, 0.9);
+            }
+
+            start() {
+                this.unlock();
+                if (this.isPlaying) return;
+                this.isPlaying = true;
+                this.scheduleNextNote();
+            }
+
+            scheduleNextNote() {
+                if (!this.isPlaying) return;
+                if (!this.isMuted && this.ctx) {
+                    let melody = this.dreamyMelody;
+                    let bass = this.dreamyBass;
+                    let tempo = 850;
+
+                    if (this.harmonicMood === 'minor') {
+                        melody = this.lostMelody;
+                        bass = this.lostBass;
+                        tempo = 1000;
+                    } else if (this.harmonicMood === 'finale') {
+                        melody = this.starryMelody;
+                        bass = this.dreamyBass;
+                        tempo = 720;
+                    }
+
+                    const freq = melody[this.step % melody.length];
+                    this.playMusicBoxTone(freq, 0.13, 2.6);
+
+                    if (this.harmonicMood === 'finale' && this.step % 2 === 0) {
+                        this.playMusicBoxTone(freq * 0.5, 0.07, 3.0);
+                    }
+
+                    if (this.step % 4 === 0) {
+                        const bassFreq = bass[(this.step / 4) % bass.length];
+                        this.playWarmPad(bassFreq, 0.085, 3.8);
+                    }
+                    this.step++;
+                    this.noteTimer = setTimeout(() => this.scheduleNextNote(), tempo);
+                } else {
+                    this.noteTimer = setTimeout(() => this.scheduleNextNote(), 850);
+                }
+            }
+
+            playMusicBoxTone(freq, volume, duration) {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const overtone = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const overGain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+
+                overtone.type = 'sine';
+                overtone.frequency.setValueAtTime(freq * 2, now);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(volume, now + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                overGain.gain.setValueAtTime(0.0001, now);
+                overGain.gain.linearRampToValueAtTime(volume * 0.22, now + 0.02);
+                overGain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.45);
+
+                osc.connect(gain);
+                overtone.connect(overGain);
+                gain.connect(this.masterGain);
+                overGain.connect(this.masterGain);
+
+                osc.start(now);
+                overtone.start(now);
+                osc.stop(now + duration + 0.05);
+                overtone.stop(now + duration * 0.5 + 0.05);
+            }
+
+            playWarmPad(freq, volume, duration) {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const filter = this.ctx.createBiquadFilter();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(380, now);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(volume, now + 0.7);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start(now);
+                osc.stop(now + duration + 0.05);
+            }
+
+            playHarpSparkle() {
+                if (!this.ctx || this.isMuted) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                const scale = [523.25, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+                const freq = scale[Math.floor(Math.random() * scale.length)];
+                this.playMusicBoxTone(freq, 0.11, 1.5);
+            }
+
+            toggleMute() {
+                this.isMuted = !this.isMuted;
+                if (this.masterGain && this.ctx) {
+                    this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.36, this.ctx.currentTime, 0.15);
+                }
+                return this.isMuted;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 2. СЦЕНАРИЙ (5 АКТОВ)
+         * ============================================================================
+         */
+        const CHAPTERS = [
+            {
+                id: 0,
+                duration: 9500,
+                text: "Высоко-высоко в ночном небе жила маленькая звёздочка по имени Искра...",
+                wind: 0.0,
+                music: 'major',
+                mood: 'act1_sky',
+                camZoom: 1.0
+            },
+            {
+                id: 1,
+                duration: 10000,
+                text: "Однажды она загляделась на землю и сорвалась с небесного свода — прямо в тёмный лес.",
+                wind: 0.3,
+                music: 'major',
+                mood: 'act2_falling',
+                camZoom: 1.08
+            },
+            {
+                id: 2,
+                duration: 11500,
+                text: "Искра упала в холодную траву и не знала, как вернуться домой. Вокруг было темно и одиноко...",
+                wind: 0.8,
+                music: 'minor',
+                mood: 'act3_lost',
+                camZoom: 1.14,
+                hint: true
+            },
+            {
+                id: 3,
+                duration: 13500,
+                text: "Но мудрая Луна тихо прошептала: «Свети изнутри, и звёзды укажут путь». Искра зажглась ярче!",
+                wind: 0.4,
+                music: 'minor',
+                mood: 'act4_moonlight',
+                camZoom: 1.2,
+                hint: true
+            },
+            {
+                id: 4,
+                duration: 11000,
+                text: "Сотни звёзд откликнулись на её свет и сплели серебряную лестницу до самого неба!",
+                wind: 0.0,
+                music: 'finale',
+                mood: 'act5_stairway',
+                camZoom: 1.02
+            },
+            {
+                id: 5,
+                duration: 10000,
+                text: "Искра поднялась по ней и снова засияла на небе — теперь уже ярче всех, ведь она знала свой путь!",
+                wind: 0.0,
+                music: 'finale',
+                mood: 'act5_home',
+                camZoom: 1.0
+            },
+            {
+                id: 6,
+                duration: 9999999,
+                text: "",
+                wind: 0.0,
+                music: 'finale',
+                mood: 'finale_card',
+                camZoom: 1.0
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * 3. СПРАЙТЫ СВЕЧЕНИЯ
+         * ============================================================================
+         */
+        function createGlowSprite(size, innerColor, midColor) {
+            const off = document.createElement('canvas');
+            off.width = size;
+            off.height = size;
+            const octx = off.getContext('2d');
+            const half = size / 2;
+            const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+            grad.addColorStop(0, innerColor);
+            grad.addColorStop(0.35, midColor);
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            octx.fillStyle = grad;
+            octx.fillRect(0, 0, size, size);
+            return off;
+        }
+
+        const SPRITES = {
+            starGlow: createGlowSprite(128, 'rgba(255, 255, 240, 1)', 'rgba(255, 230, 150, 0.42)'),
+            moonGlow: createGlowSprite(128, 'rgba(230, 240, 255, 1)', 'rgba(180, 200, 255, 0.38)'),
+            silverGlow: createGlowSprite(128, 'rgba(240, 250, 255, 1)', 'rgba(180, 220, 255, 0.35)')
+        };
+
+        /**
+         * ============================================================================
+         * 4. ДВИЖОК
+         * ============================================================================
+         */
+        const canvas = document.getElementById('scene');
+        const ctx = canvas.getContext('2d');
+        const audio = new CinematicAudio();
+
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
+        let isPortrait = false;
+
+        let isStarted = false;
+        let currentChapterIdx = 0;
+        let chapterElapsed = 0;
+        let totalElapsed = 0;
+        let lastTimestamp = 0;
+
+        const camera = { zoom: 1.0, targetZoom: 1.0 };
+        const pointer = { x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5, isDown: false, curX: 0, curY: 0 };
+        let holdSparkTimer = 0;
+
+        // Героиня — звёздочка Искра
+        const spark = {
+            x: 0, y: 0, targetX: 0, targetY: 0,
+            vx: 0, tilt: 0,
+            glow: 1.0, targetGlow: 1.0,
+            warmthBoost: 0,
+            sadFactor: 0,
+            blinkTimer: 2000,
+            isBlinking: false,
+            lookOffsetX: 0,
+            rotation: 0
+        };
+
+        // Луна — мудрый наставник
+        const moon = {
+            x: 0, y: 0, r: 0,
+            glow: 0.0, targetGlow: 0.0,
+            faceAlpha: 0.0
+        };
+
+        // Лестница из звёзд
+        const stairway = {
+            progress: 0,
+            targetProgress: 0,
+            stars: []
+        };
+
+        let backgroundStars = [];
+        let grassBlades = [];
+        let floatingLeaves = [];
+        let windStreaks = [];
+        let touchRipples = [];
+        let touchSparks = [];
+        let starFriends = [];
+        let wishStars = [];
+        let moonBeams = [];
+
+        function lerp(a, b, t) { return a + (b - a) * t; }
+
+        function resizeCanvas() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            isPortrait = height > width;
+
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            moon.x = width * 0.5;
+            moon.y = height * 0.22;
+            moon.r = Math.min(width, height) * 0.09;
+
+            buildEnvironment();
+            computeStairway();
+        }
+
+        function buildEnvironment() {
+            const starCount = Math.floor((width * height) / 7000);
+            backgroundStars = Array.from({ length: Math.max(60, starCount) }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height * 0.7,
+                r: Math.random() * 1.6 + 0.4,
+                phase: Math.random() * Math.PI * 2,
+                speed: Math.random() * 0.0022 + 0.001
+            }));
+
+            const bladeCount = Math.floor(width / 11);
+            grassBlades = Array.from({ length: Math.max(45, bladeCount) }, (_, i) => ({
+                x: (i / Math.max(1, bladeCount - 1)) * (width + 40) - 20,
+                h: height * (0.06 + Math.random() * 0.07),
+                lean: (Math.random() - 0.5) * 14,
+                phase: Math.random() * Math.PI * 2,
+                hasDew: Math.random() > 0.72
+            }));
+
+            floatingLeaves = Array.from({ length: 18 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height * 0.8,
+                vx: 0.2 + Math.random() * 0.3,
+                vy: -0.08 + Math.random() * 0.18,
+                phase: Math.random() * Math.PI * 2,
+                size: 3 + Math.random() * 3
+            }));
+
+            windStreaks = Array.from({ length: 12 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height * 0.8,
+                len: 40 + Math.random() * 80,
+                speed: 0.5 + Math.random() * 1.5,
+                alpha: 0.05 + Math.random() * 0.1
+            }));
+
+            if (starFriends.length === 0) {
+                starFriends = Array.from({ length: 60 }, (_, i) => ({
+                    x: Math.random() * width,
+                    y: Math.random() * height * 0.85,
+                    vx: (Math.random() - 0.5) * 1.2,
+                    vy: (Math.random() - 0.5) * 1.2,
+                    r: Math.random() * 2.5 + 1.5,
+                    phase: Math.random() * Math.PI * 2,
+                    sprite: i % 3 === 0 ? SPRITES.silverGlow : SPRITES.starGlow,
+                    alpha: 0
+                }));
+            }
+        }
+
+        function computeStairway() {
+            stairway.stars = [];
+            const count = 40;
+            const startX = width * 0.5;
+            const startY = height * 0.82;
+            const endX = width * 0.5;
+            const endY = height * 0.12;
+
+            for (let i = 0; i < count; i++) {
+                const t = i / (count - 1);
+                const x = startX + Math.sin(t * Math.PI * 1.5) * width * 0.15 * (1 - t) + (endX - startX) * t;
+                const y = startY + (endY - startY) * t;
+                stairway.stars.push({ x, y, baseX: x, baseY: y, phase: Math.random() * Math.PI * 2, scale: 0 });
+            }
+        }
+
+        function triggerWarmTouch(x, y, playSound = true) {
+            if (playSound) audio.playHarpSparkle();
+            spark.warmthBoost = Math.min(1.6, spark.warmthBoost + 0.38);
+
+            if (currentChapterIdx === 2 && spark.warmthBoost >= 0.75) {
+                chapterElapsed = Math.max(chapterElapsed, CHAPTERS[2].duration - 1300);
+            }
+            if (currentChapterIdx === 3 && spark.warmthBoost >= 0.85) {
+                chapterElapsed = Math.max(chapterElapsed, CHAPTERS[3].duration - 1300);
+            }
+
+            touchRipples.push({
+                x, y, r: 6,
+                maxR: Math.min(width, height) * 0.22,
+                alpha: 0.75
+            });
+
+            for (let i = 0; i < 14; i++) {
+                const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.35;
+                const speed = Math.random() * 2.4 + 0.7;
+                touchSparks.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 0.75,
+                    life: 1.0,
+                    decay: Math.random() * 0.018 + 0.013,
+                    size: Math.random() * 14 + 10,
+                    sprite: Math.random() > 0.3 ? SPRITES.starGlow : SPRITES.silverGlow
+                });
+            }
+
+            if (CHAPTERS[currentChapterIdx].mood === 'finale_card') {
+                wishStars.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 1.1,
+                    vy: -1.1 - Math.random() * 1.2,
+                    phase: Math.random() * Math.PI * 2,
+                    life: 1.0,
+                    size: 22 + Math.random() * 14
+                });
+            }
+        }
+
+        function goToChapter(idx) {
+            if (idx >= CHAPTERS.length) return;
+            currentChapterIdx = idx;
+            chapterElapsed = 0;
+
+            const ch = CHAPTERS[idx];
+            audio.setEnvironment(ch.wind, ch.music);
+            camera.targetZoom = ch.camZoom;
+
+            const subBox = document.getElementById('subtitle-box');
+            const subText = document.getElementById('subtitle-text');
+            const subHint = document.getElementById('subtitle-hint');
+            const finaleCard = document.getElementById('finale-card');
+            const skipBtn = document.getElementById('skip-btn');
+
+            if (ch.mood === 'finale_card') {
+                subBox.classList.remove('visible');
+                skipBtn.style.display = 'none';
+                setTimeout(() => {
+                    finaleCard.classList.add('visible');
+                }, 850);
+            } else {
+                finaleCard.classList.remove('visible');
+                document.getElementById('card-inner').classList.remove('minimized');
+                subBox.classList.remove('visible');
+                setTimeout(() => {
+                    subText.textContent = ch.text;
+                    subHint.style.display = ch.hint ? 'block' : 'none';
+                    subBox.classList.add('visible');
+                }, 320);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 5. ОТРИСОВКА
+         * ============================================================================
+         */
+        let skyPalette = { top: [8, 12, 32], mid: [20, 28, 64], bot: [48, 42, 82] };
+
+        function getTargetSky(mood) {
+            switch (mood) {
+                case 'act3_lost':
+                    return { top: [4, 6, 18], mid: [10, 16, 34], bot: [16, 24, 44] };
+                case 'act4_moonlight':
+                    return { top: [8, 14, 38], mid: [22, 32, 72], bot: [52, 48, 96] };
+                case 'act5_stairway':
+                case 'act5_home':
+                case 'finale_card':
+                    return { top: [14, 22, 56], mid: [38, 52, 94], bot: [92, 68, 112] };
+                default:
+                    return { top: [10, 16, 42], mid: [26, 34, 76], bot: [60, 50, 96] };
+            }
+        }
+
+        function drawSky(dt, mood) {
+            const target = getTargetSky(mood);
+            const speed = dt * 0.0014;
+            for (let i = 0; i < 3; i++) {
+                skyPalette.top[i] = lerp(skyPalette.top[i], target.top[i], speed);
+                skyPalette.mid[i] = lerp(skyPalette.mid[i], target.mid[i], speed);
+                skyPalette.bot[i] = lerp(skyPalette.bot[i], target.bot[i], speed);
+            }
+
+            const grad = ctx.createLinearGradient(0, 0, 0, height);
+            grad.addColorStop(0, `rgb(${skyPalette.top.map(Math.round).join(',')})`);
+            grad.addColorStop(0.54, `rgb(${skyPalette.mid.map(Math.round).join(',')})`);
+            grad.addColorStop(1, `rgb(${skyPalette.bot.map(Math.round).join(',')})`);
+
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, height);
+        }
+
+        let auroraAlpha = 0;
+        function drawAurora(dt, mood) {
+            const targetAurora = (mood === 'act5_stairway' || mood === 'act5_home' || mood === 'finale_card') ? 0.55 : 0;
+            auroraAlpha = lerp(auroraAlpha, targetAurora, 0.015);
+            if (auroraAlpha <= 0.01) return;
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            const t = totalElapsed * 0.0007;
+
+            for (let band = 0; band < 3; band++) {
+                const baseY = height * (0.15 + band * 0.08);
+                const bandH = height * 0.25;
+
+                const grad = ctx.createLinearGradient(0, baseY - bandH * 0.5, 0, baseY + bandH);
+                if (band === 0) {
+                    grad.addColorStop(0, 'rgba(167, 139, 250, 0)');
+                    grad.addColorStop(0.5, `rgba(167, 139, 250, ${auroraAlpha * 0.4})`);
+                    grad.addColorStop(1, 'rgba(94, 234, 212, 0)');
+                } else if (band === 1) {
+                    grad.addColorStop(0, 'rgba(94, 234, 212, 0)');
+                    grad.addColorStop(0.5, `rgba(94, 234, 212, ${auroraAlpha * 0.32})`);
+                    grad.addColorStop(1, 'rgba(253, 186, 116, 0)');
+                } else {
+                    grad.addColorStop(0, 'rgba(253, 186, 116, 0)');
+                    grad.addColorStop(0.5, `rgba(253, 186, 116, ${auroraAlpha * 0.24})`);
+                    grad.addColorStop(1, 'rgba(192, 132, 252, 0)');
+                }
+
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(0, baseY + bandH);
+                for (let x = 0; x <= width + 40; x += 30) {
+                    const wave = Math.sin(x * 0.004 + t + band * 1.7) * 28 + Math.cos(x * 0.009 - t * 1.3) * 14;
+                    ctx.lineTo(x, baseY + wave - bandH * 0.4);
+                }
+                ctx.lineTo(width, baseY + bandH);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawBackgroundStars(dt, mood) {
+            const px = (pointer.x - 0.5) * 16;
+            const py = (pointer.y - 0.5) * 10;
+            const isLost = (mood === 'act3_lost');
+            const starVis = isLost ? 0.3 : 0.95;
+
+            for (const s of backgroundStars) {
+                s.phase += s.speed * dt;
+                const alpha = (Math.sin(s.phase) * 0.35 + 0.65) * starVis;
+                if (alpha <= 0.02) continue;
+                ctx.fillStyle = `rgba(255, 249, 232, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x + px * 0.35, s.y + py * 0.35, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function updateAndDrawMoon(dt, mood) {
+            let targetGlow = 0;
+            let targetFace = 0;
+
+            if (mood === 'act4_moonlight' || mood === 'act5_stairway' || mood === 'act5_home' || mood === 'finale_card') {
+                targetGlow = 1.0;
+                targetFace = 1.0;
+            } else if (mood === 'act1_sky' || mood === 'act2_falling') {
+                targetGlow = 0.6;
+                targetFace = 0.3;
+            } else if (mood === 'act3_lost') {
+                targetGlow = 0.15;
+                targetFace = 0;
+            }
+
+            moon.glow = lerp(moon.glow, targetGlow, 0.02);
+            moon.faceAlpha = lerp(moon.faceAlpha, targetFace, 0.02);
+
+            const mx = moon.x;
+            const my = moon.y;
+            const mr = moon.r;
+
+            // Свечение вокруг луны
+            const glowSize = mr * 6 * moon.glow;
+            if (glowSize > 0) {
+                ctx.globalAlpha = 0.7 * moon.glow;
+                ctx.drawImage(SPRITES.moonGlow, mx - glowSize, my - glowSize, glowSize * 2, glowSize * 2);
+                ctx.globalAlpha = 1;
+            }
+
+            // Диск луны
+            const moonGrad = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
+            moonGrad.addColorStop(0, `rgba(255, 252, 235, ${0.3 + moon.glow * 0.7})`);
+            moonGrad.addColorStop(1, `rgba(240, 230, 210, ${0.2 + moon.glow * 0.6})`);
+            ctx.fillStyle = moonGrad;
+            ctx.beginPath();
+            ctx.arc(mx, my, mr, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Лицо луны (появляется в нужный момент)
+            if (moon.faceAlpha > 0.05) {
+                ctx.globalAlpha = moon.faceAlpha;
+                ctx.fillStyle = 'rgba(180, 160, 130, 0.7)';
+
+                // Глаза
+                ctx.beginPath();
+                ctx.ellipse(mx - mr * 0.3, my - mr * 0.1, mr * 0.08, mr * 0.12, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(mx + mr * 0.3, my - mr * 0.1, mr * 0.08, mr * 0.12, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Улыбка
+                ctx.strokeStyle = 'rgba(180, 160, 130, 0.7)';
+                ctx.lineWidth = mr * 0.06;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.arc(mx, my + mr * 0.15, mr * 0.25, 0.15 * Math.PI, 0.85 * Math.PI);
+                ctx.stroke();
+
+                // Румянец
+                ctx.fillStyle = 'rgba(255, 200, 180, 0.25)';
+                ctx.beginPath();
+                ctx.arc(mx - mr * 0.4, my + mr * 0.1, mr * 0.12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(mx + mr * 0.4, my + mr * 0.1, mr * 0.12, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.globalAlpha = 1;
+            }
+
+            // Лунные лучи (в акте 4)
+            if (mood === 'act4_moonlight' || mood === 'act5_stairway') {
+                const beamAlpha = mood === 'act4_moonlight' ? 0.15 : 0.08;
+                ctx.save();
+                ctx.globalCompositeOperation = 'screen';
+                for (let i = 0; i < 5; i++) {
+                    const angle = -Math.PI / 2 + (i - 2) * 0.25 + Math.sin(totalElapsed * 0.001 + i) * 0.05;
+                    const beamLen = height * 0.7;
+                    const grad = ctx.createLinearGradient(mx, my, mx + Math.cos(angle) * beamLen, my + Math.sin(angle) * beamLen);
+                    grad.addColorStop(0, `rgba(230, 240, 255, ${beamAlpha})`);
+                    grad.addColorStop(1, 'rgba(230, 240, 255, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.moveTo(mx, my);
+                    ctx.lineTo(mx + Math.cos(angle - 0.08) * beamLen, my + Math.sin(angle - 0.08) * beamLen);
+                    ctx.lineTo(mx + Math.cos(angle + 0.08) * beamLen, my + Math.sin(angle + 0.08) * beamLen);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        function drawLandscape(dt, mood, windIntensity) {
+            const px = (pointer.x - 0.5) * 28;
+            const wind = windIntensity > 0.2 ? 1.8 : 0.45;
+            const t = totalElapsed * 0.002;
+
+            // Дальние холмы
+            ctx.fillStyle = '#0a1020';
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            for (let x = 0; x <= width + 40; x += 40) {
+                const y = height * 0.72 + Math.sin(x * 0.0045 + 0.8) * 30;
+                ctx.lineTo(x + px * 0.3, y);
+            }
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Ближний холм
+            ctx.fillStyle = '#060c18';
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            for (let x = 0; x <= width + 40; x += 35) {
+                const y = height * 0.8 + Math.cos(x * 0.006 - 0.5) * 22;
+                ctx.lineTo(x + px * 0.65, y);
+            }
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Ветряные полосы (в бурных сценах)
+            if (windIntensity > 0.3) {
+                ctx.strokeStyle = `rgba(200, 220, 255, ${0.08 * windIntensity})`;
+                ctx.lineWidth = 1.5;
+                for (const w of windStreaks) {
+                    w.x += w.speed * windIntensity * (dt / 16) * 3;
+                    if (w.x > width + w.len) {
+                        w.x = -w.len;
+                        w.y = Math.random() * height * 0.8;
+                    }
+                    ctx.beginPath();
+                    ctx.moveTo(w.x, w.y);
+                    ctx.lineTo(w.x + w.len, w.y + Math.sin(w.x * 0.01) * 3);
+                    ctx.stroke();
+                }
+            }
+
+            // Травинки
+            ctx.strokeStyle = '#050914';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            for (const b of grassBlades) {
+                const sway = Math.sin(t * wind + b.phase) * (5 + windIntensity * 11);
+                const tipX = b.x + b.lean + sway + px;
+                const tipY = height - b.h;
+                ctx.beginPath();
+                ctx.moveTo(b.x + px, height + 4);
+                ctx.quadraticCurveTo(b.x + px, height - b.h * 0.5, tipX, tipY);
+                ctx.stroke();
+
+                if (b.hasDew) {
+                    ctx.fillStyle = 'rgba(195, 232, 255, 0.35)';
+                    ctx.beginPath();
+                    ctx.arc(tipX, tipY, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        function updateAndDrawSpark(dt, mood) {
+            const t = totalElapsed * 0.0022;
+
+            if (mood === 'act1_sky') {
+                spark.targetX = width * 0.5 + Math.sin(t * 0.7) * width * 0.18;
+                spark.targetY = height * 0.25 + Math.cos(t * 0.9) * height * 0.06;
+                spark.targetGlow = 1.2;
+                spark.sadFactor = lerp(spark.sadFactor, 0, 0.05);
+            } else if (mood === 'act2_falling') {
+                const fallProgress = Math.min(1, chapterElapsed / CHAPTERS[1].duration);
+                spark.targetX = width * 0.5 + Math.sin(fallProgress * Math.PI * 2) * width * 0.12 * (1 - fallProgress);
+                spark.targetY = height * 0.25 + (height * 0.82 - height * 0.25) * fallProgress;
+                spark.targetGlow = 1.0 + Math.sin(fallProgress * Math.PI) * 0.5;
+                spark.sadFactor = lerp(spark.sadFactor, 0.3, 0.02);
+            } else if (mood === 'act3_lost') {
+                spark.targetX = width * 0.5 + Math.sin(t * 0.5) * 20;
+                spark.targetY = height * 0.78 + Math.cos(t * 0.7) * 8;
+                spark.targetGlow = 0.25 + spark.warmthBoost * 0.5;
+                spark.sadFactor = lerp(spark.sadFactor, 1.0, 0.04);
+            } else if (mood === 'act4_moonlight') {
+                spark.targetX = width * 0.5 + Math.sin(t * 0.6) * 15;
+                spark.targetY = height * 0.7 + Math.cos(t * 0.8) * 8;
+                spark.targetGlow = 0.6 + spark.warmthBoost * 0.6;
+                spark.sadFactor = lerp(spark.sadFactor, 0.2, 0.05);
+            } else if (mood === 'act5_stairway') {
+                const upProgress = Math.min(1, chapterElapsed / CHAPTERS[4].duration);
+                spark.targetX = width * 0.5 + Math.sin(upProgress * Math.PI * 1.5) * width * 0.12 * (1 - upProgress);
+                spark.targetY = height * 0.78 + (height * 0.15 - height * 0.78) * upProgress;
+                spark.targetGlow = 1.3 + upProgress * 0.3;
+                spark.sadFactor = lerp(spark.sadFactor, 0, 0.06);
+            } else if (mood === 'act5_home' || mood === 'finale_card') {
+                spark.targetX = width * 0.5 + Math.sin(t * 0.6) * width * 0.1;
+                spark.targetY = height * 0.18 + Math.cos(t * 0.8) * height * 0.04;
+                spark.targetGlow = 1.5;
+                spark.sadFactor = lerp(spark.sadFactor, 0, 0.06);
+            } else {
+                spark.targetX = width * 0.5;
+                spark.targetY = height * 0.5;
+                spark.targetGlow = 1.0;
+            }
+
+            if (spark.x === 0 && spark.y === 0) {
+                spark.x = spark.targetX;
+                spark.y = spark.targetY;
+            }
+
+            const prevX = spark.x;
+            spark.x = lerp(spark.x, spark.targetX, 0.04);
+            spark.y = lerp(spark.y, spark.targetY, 0.04);
+            spark.vx = spark.x - prevX;
+            spark.tilt = lerp(spark.tilt, Math.max(-0.28, Math.min(0.28, spark.vx * 0.08)), 0.1);
+
+            spark.warmthBoost = Math.max(0, spark.warmthBoost - dt * 0.00016);
+            spark.glow = lerp(spark.glow, spark.targetGlow + spark.warmthBoost * 0.4, 0.06);
+            spark.rotation += dt * 0.001;
+
+            spark.blinkTimer -= dt;
+            if (spark.blinkTimer <= 0) {
+                spark.isBlinking = !spark.isBlinking;
+                spark.blinkTimer = spark.isBlinking ? 140 : (2200 + Math.random() * 2400);
+            }
+            spark.lookOffsetX = lerp(spark.lookOffsetX, Math.sign(spark.vx) * 0.7, 0.08);
+
+            // Свечение
+            const pulse = 1 + Math.sin(totalElapsed * 0.0055) * 0.1;
+            const glowSize = Math.max(50, 100 * spark.glow * pulse);
+            ctx.drawImage(SPRITES.starGlow, spark.x - glowSize, spark.y - glowSize, glowSize * 2, glowSize * 2);
+
+            // Звёздочка
+            ctx.save();
+            ctx.translate(spark.x, spark.y);
+            ctx.rotate(spark.tilt + Math.sin(spark.rotation) * 0.08);
+
+            // Лучики
+            const rayCount = 8;
+            const rayLen = 18 + spark.glow * 8;
+            ctx.strokeStyle = `rgba(255, 245, 200, ${0.4 + spark.glow * 0.4})`;
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            for (let i = 0; i < rayCount; i++) {
+                const angle = (i / rayCount) * Math.PI * 2 + spark.rotation * 0.3;
+                const len = rayLen * (i % 2 === 0 ? 1 : 0.6);
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(angle) * 8, Math.sin(angle) * 8);
+                ctx.lineTo(Math.cos(angle) * len, Math.sin(angle) * len);
+                ctx.stroke();
+            }
+
+            // Центр звёздочки
+            const starGrad = ctx.createRadialGradient(0, -2, 1, 0, 0, 12);
+            starGrad.addColorStop(0, '#ffffff');
+            starGrad.addColorStop(0.5, '#fff5cc');
+            starGrad.addColorStop(1, '#ffd966');
+            ctx.fillStyle = starGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 9, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Глазки
+            if (spark.sadFactor > 0.6 || spark.isBlinking) {
+                ctx.strokeStyle = '#c4a050';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(-3, -1, 2, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(3, -1, 2, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-3, -2, 2.4, 0, Math.PI * 2);
+                ctx.arc(3, -2, 2.4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#3a2e1a';
+                ctx.beginPath();
+                ctx.arc(-3 + spark.lookOffsetX, -2, 1.2, 0, Math.PI * 2);
+                ctx.arc(3 + spark.lookOffsetX, -2, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-3.4 + spark.lookOffsetX, -2.5, 0.5, 0, Math.PI * 2);
+                ctx.arc(2.6 + spark.lookOffsetX, -2.5, 0.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Румянец
+                ctx.fillStyle = 'rgba(255, 150, 150, 0.4)';
+                ctx.beginPath();
+                ctx.arc(-5, 0.5, 1.5, 0, Math.PI * 2);
+                ctx.arc(5, 0.5, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function updateAndDrawStairway(dt, mood) {
+            if (mood === 'act5_stairway') {
+                stairway.targetProgress = Math.min(1, chapterElapsed / (CHAPTERS[4].duration * 0.8));
+            } else if (mood === 'act5_home' || mood === 'finale_card') {
+                stairway.targetProgress = 1;
+            } else {
+                stairway.targetProgress = 0;
+            }
+
+            stairway.progress = lerp(stairway.progress, stairway.targetProgress, 0.02);
+
+            if (stairway.progress <= 0.01) return;
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+
+            for (let i = 0; i < stairway.stars.length; i++) {
+                const s = stairway.stars[i];
+                const t = i / (stairway.stars.length - 1);
+                const visible = Math.max(0, Math.min(1, (stairway.progress - t * 0.7) / 0.3));
+
+                if (visible <= 0.01) continue;
+
+                s.phase += 0.004 * dt;
+                const pulse = 1 + Math.sin(s.phase) * 0.2;
+                const size = 12 * pulse * visible;
+
+                ctx.globalAlpha = visible * 0.9;
+                ctx.drawImage(SPRITES.silverGlow, s.baseX - size, s.baseY - size, size * 2, size * 2);
+
+                // Маленькая звёздочка
+                ctx.fillStyle = `rgba(255, 255, 245, ${visible})`;
+                ctx.beginPath();
+                ctx.arc(s.baseX, s.baseY, 2.5 * visible, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+            ctx.globalAlpha = 1;
+        }
+
+        function updateAndDrawStarFriends(dt, mood) {
+            const showFriends = (mood === 'act5_stairway' || mood === 'act5_home' || mood === 'finale_card');
+            const formCircle = (mood === 'act5_home' || mood === 'finale_card');
+
+            for (let i = 0; i < starFriends.length; i++) {
+                const f = starFriends[i];
+                f.phase += 0.004 * dt;
+
+                const targetAlpha = showFriends ? (0.6 + Math.sin(f.phase) * 0.3) : 0;
+                f.alpha = lerp(f.alpha, targetAlpha, 0.025);
+                if (f.alpha <= 0.01) continue;
+
+                if (formCircle) {
+                    const angle = (i / starFriends.length) * Math.PI * 2 + totalElapsed * 0.0003;
+                    const radius = Math.min(width, height) * 0.15;
+                    const tx = width * 0.5 + Math.cos(angle) * radius;
+                    const ty = height * 0.18 + Math.sin(angle) * radius * 0.6;
+                    f.x = lerp(f.x, tx, 0.02);
+                    f.y = lerp(f.y, ty, 0.02);
+                } else {
+                    f.x += f.vx * (dt / 16) + Math.sin(f.phase) * 0.4;
+                    f.y += f.vy * (dt / 16) + Math.cos(f.phase * 0.85) * 0.35;
+
+                    if (f.x < -20) f.x = width + 20;
+                    if (f.x > width + 20) f.x = -20;
+                    if (f.y < -20) f.y = height * 0.85;
+                    if (f.y > height * 0.88) f.y = -20;
+                }
+
+                const size = f.r * 10;
+                ctx.globalAlpha = f.alpha;
+                ctx.drawImage(f.sprite, f.x - size * 0.5, f.y - size * 0.5, size, size);
+            }
+            ctx.globalAlpha = 1;
+
+            // Звёзды-желания
+            for (let i = wishStars.length - 1; i >= 0; i--) {
+                const w = wishStars[i];
+                w.phase += 0.006 * dt;
+                w.x += w.vx * (dt / 16) + Math.sin(w.phase) * 0.7;
+                w.y += w.vy * (dt / 16);
+                w.life -= 0.0035 * (dt / 16);
+
+                if (w.life <= 0 || w.y < -40) {
+                    wishStars.splice(i, 1);
+                    continue;
+                }
+                ctx.globalAlpha = w.life;
+                ctx.drawImage(SPRITES.starGlow, w.x - w.size, w.y - w.size, w.size * 2, w.size * 2);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function updateAndDrawTouchEffects(dt) {
+            for (let i = touchRipples.length - 1; i >= 0; i--) {
+                const rp = touchRipples[i];
+                rp.r += 2.6 * (dt / 16);
+                rp.alpha -= 0.016 * (dt / 16);
+                if (rp.alpha <= 0) {
+                    touchRipples.splice(i, 1);
+                    continue;
+                }
+                ctx.strokeStyle = `rgba(255, 240, 180, ${rp.alpha})`;
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            for (let i = touchSparks.length - 1; i >= 0; i--) {
+                const s = touchSparks[i];
+                s.x += s.vx * (dt / 16);
+                s.y += s.vy * (dt / 16);
+                s.vy -= 0.022 * (dt / 16);
+                s.life -= s.decay * (dt / 16);
+                if (s.life <= 0) {
+                    touchSparks.splice(i, 1);
+                    continue;
+                }
+                const sz = s.size * s.life;
+                ctx.globalAlpha = s.life;
+                ctx.drawImage(s.sprite, s.x - sz, s.y - sz, sz * 2, sz * 2);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function updateAndDrawLeaves(dt, mood) {
+            if (mood === 'act3_lost') return;
+            for (const d of floatingLeaves) {
+                d.phase += 0.002 * dt;
+                d.x += d.vx * (dt / 16);
+                d.y += (d.vy + Math.sin(d.phase) * 0.25) * (dt / 16);
+                if (d.x > width + 20) d.x = -20;
+                if (d.y < -20) d.y = height * 0.8;
+
+                ctx.strokeStyle = 'rgba(255, 248, 232, 0.3)';
+                ctx.lineWidth = 0.9;
+                ctx.beginPath();
+                ctx.moveTo(d.x, d.y);
+                ctx.lineTo(d.x - d.size, d.y - d.size);
+                ctx.moveTo(d.x, d.y);
+                ctx.lineTo(d.x + d.size, d.y - d.size);
+                ctx.moveTo(d.x, d.y);
+                ctx.lineTo(d.x, d.y + d.size * 1.3);
+                ctx.stroke();
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. ГЛАВНЫЙ ЦИКЛ
+         * ============================================================================
+         */
+        let currentWindLevel = 0;
+
+        function animate(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min(timestamp - lastTimestamp, 64);
+            lastTimestamp = timestamp;
+            totalElapsed += dt;
+
+            pointer.x = lerp(pointer.x, pointer.targetX, 0.05);
+            pointer.y = lerp(pointer.y, pointer.targetY, 0.05);
+
+            if (isStarted && pointer.isDown) {
+                holdSparkTimer += dt;
+                if (holdSparkTimer >= 180) {
+                    holdSparkTimer = 0;
+                    triggerWarmTouch(pointer.curX, pointer.curY, true);
+                }
+            }
+
+            const currentChapter = CHAPTERS[currentChapterIdx];
+            const mood = isStarted ? currentChapter.mood : 'act1_sky';
+
+            if (isStarted && mood !== 'finale_card') {
+                chapterElapsed += dt;
+                const totalStoryTime = CHAPTERS.slice(0, -1).reduce((acc, c) => acc + c.duration, 0);
+                const passedBefore = CHAPTERS.slice(0, currentChapterIdx).reduce((acc, c) => acc + c.duration, 0);
+                const progress = Math.min(100, ((passedBefore + chapterElapsed) / totalStoryTime) * 100);
+                document.getElementById('progress-fill').style.width = `${progress}%`;
+
+                if (chapterElapsed >= currentChapter.duration) {
+                    goToChapter(currentChapterIdx + 1);
+                }
+            } else if (mood === 'finale_card') {
+                document.getElementById('progress-fill').style.width = '100%';
+            }
+
+            currentWindLevel = lerp(currentWindLevel, currentChapter.wind, 0.025);
+            camera.zoom = lerp(camera.zoom, camera.targetZoom, 0.015);
+
+            ctx.clearRect(0, 0, width, height);
+
+            ctx.save();
+            const zoomFocusY = height * 0.6;
+            ctx.translate(width * 0.5, zoomFocusY);
+            ctx.scale(camera.zoom, camera.zoom);
+            ctx.translate(-width * 0.5, -zoomFocusY);
+
+            drawSky(dt, mood);
+            drawAurora(dt, mood);
+            drawBackgroundStars(dt, mood);
+            updateAndDrawMoon(dt, mood);
+            drawLandscape(dt, mood, currentWindLevel);
+            updateAndDrawLeaves(dt, mood);
+            updateAndDrawStairway(dt, mood);
+            updateAndDrawStarFriends(dt, mood);
+            updateAndDrawSpark(dt, mood);
+
+            ctx.restore();
+
+            updateAndDrawTouchEffects(dt);
+
+            requestAnimationFrame(animate);
+        }
+
+        /**
+         * ============================================================================
+         * 7. СОБЫТИЯ
+         * ============================================================================
+         */
+        function updatePointerCoords(clientX, clientY) {
+            pointer.curX = clientX;
+            pointer.curY = clientY;
+            pointer.targetX = clientX / Math.max(1, width);
+            pointer.targetY = clientY / Math.max(1, height);
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!isStarted) return;
+            pointer.isDown = true;
+            holdSparkTimer = 0;
+            updatePointerCoords(e.clientX, e.clientY);
+            triggerWarmTouch(e.clientX, e.clientY, true);
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            updatePointerCoords(e.clientX, e.clientY);
+        }, { passive: true });
+
+        window.addEventListener('pointerup', () => {
+            pointer.isDown = false;
+        });
+
+        window.addEventListener('pointercancel', () => {
+            pointer.isDown = false;
+        });
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            isStarted = true;
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('skip-btn').style.display = 'inline-flex';
+            audio.start();
+            goToChapter(0);
+        });
+
+        document.getElementById('skip-btn').addEventListener('click', () => {
+            if (currentChapterIdx < CHAPTERS.length - 1) {
+                goToChapter(currentChapterIdx + 1);
+            }
+        });
+
+        document.getElementById('audio-btn').addEventListener('click', () => {
+            if (!audio.ctx) audio.start();
+            const muted = audio.toggleMute();
+            document.getElementById('audio-icon').textContent = muted ? '🔇' : '🔊';
+            document.getElementById('audio-label').textContent = muted ? 'Без звука' : 'Звук';
+        });
+
+        document.getElementById('wish-mode-btn').addEventListener('click', () => {
+            const cardInner = document.getElementById('card-inner');
+            cardInner.classList.toggle('minimized');
+            for (let i = 0; i < 8; i++) {
+                setTimeout(() => {
+                    triggerWarmTouch(
+                        width * (0.15 + Math.random() * 0.7),
+                        height * (0.3 + Math.random() * 0.4),
+                        i === 0
+                    );
+                }, i * 130);
+            }
+        });
+
+        document.getElementById('replay-btn').addEventListener('click', () => {
+            spark.warmthBoost = 0;
+            wishStars = [];
+            goToChapter(0);
+            document.getElementById('skip-btn').style.display = 'inline-flex';
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(resizeCanvas, 160);
+        });
+
+        window.onload = function () {
+            resizeCanvas();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
